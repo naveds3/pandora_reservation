@@ -9,7 +9,7 @@ export default function ImportExportModal({ isOpen, onClose, stockData, onImport
   if (!isOpen) return null;
 
   const handleExportCSV = () => {
-    const headers = ["SKU", "Product Name", "On Hand (POS)", "Reserved Against E-Com Order", "Store Available", "Reservation Config (Qty)", "Market", "Store"];
+    const headers = ["SKU", "Product Name", "ON HAND (SELLABLE)", "OPEN DEMAND (OPEN ORDER)", "STORE AVAILABLE (ON HAND - RESERVED AGAINST C&C ORDERS)", "RESERVATION (QTY)", "Market", "Store"];
     const rows = stockData.map(item => [
       item.sku,
       `"${item.productName}"`,
@@ -92,7 +92,7 @@ export default function ImportExportModal({ isOpen, onClose, stockData, onImport
               <div className="export-preview">
                 <FileSpreadsheet size={40} className="icon-accent" />
                 <h4>Export Active Reservation Data</h4>
-                <p>Download a structured CSV spreadsheet containing all current item stock metrics, POS allocations, and reservation configs for <strong>Australia - Store ST112001</strong>.</p>
+                <p>Download a structured CSV spreadsheet containing all current item stock metrics, On Hand (Sellable) allocations, and Reservation (Qty) settings for <strong>Australia - Store ST112001</strong>.</p>
                 <div className="export-stats">
                   <span>Total Items: <strong>{stockData.length} SKUs</strong></span>
                   <span>Format: <strong>CSV / Excel Compatible</strong></span>

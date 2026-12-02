@@ -22,7 +22,7 @@ export default function UserGuideModal({ isOpen, onClose }) {
             <h4>Store Walk-in Preference & E-Commerce Reservation Concept</h4>
             <p>
               In the Pandora IIS Portal, <strong>Store Walk-in Customers are given top preference</strong>.
-              The Reservation Quantity protects in-store stock from being sold online. Inventory exceeding the reservation amount is allocated to the <strong>E-Commerce Website (OMS)</strong>.
+              The <strong>Reservation (Qty)</strong> protects in-store stock from being sold online. Remaining <strong>On Hand (Sellable)</strong> inventory is allocated as <strong>E-Com Available (On Hand - Reservation)</strong> to the E-Commerce Website (OMS).
             </p>
           </div>
 
@@ -60,8 +60,11 @@ export default function UserGuideModal({ isOpen, onClose }) {
                 <strong>Market Level Update Rule:</strong> When updating a Market Level reservation (e.g. set to "5"), it applies only to SKUs that do not have explicit Store or SKU level overrides. Existing overrides are preserved.
               </p>
               <div className="formula-box mt-2">
-                Net Online (To OMS) = On Hand POS - Effective Reservation
+                E-Com Available = On Hand (Sellable) - Reservation (Qty) (when ON)
               </div>
+              <p className="formula-note mt-2">
+                <strong>Reservation ON / OFF Toggle (Bypass Mode):</strong> Users can toggle Reservation Logic <strong>OFF</strong> at any time to bypass all 3 reservation levels and broadcast exact <strong>On Hand (Sellable)</strong> quantities directly as <strong>E-Com Available</strong> to OMS. Saved configurations are preserved and reactivated when toggled back <strong>ON</strong>.
+              </p>
             </div>
           </div>
 

@@ -8,7 +8,7 @@ import UserGuideModal from './components/UserGuideModal';
 import NotificationsDropdown from './components/NotificationsDropdown';
 import { SupplyRulesView, OrderTrackingView, GlobalInventoryView } from './components/SecondaryViews';
 import { initialStockData, marketsList, storesList, initialMarketReservations, initialStoreReservations } from './data/mockData';
-import { CheckCircle2, Info } from 'lucide-react';
+import { CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import './App.css';
 
 export default function App() {
@@ -19,6 +19,7 @@ export default function App() {
   const [activeNav, setActiveNav] = useState('stock-reservation');
   const [selectedMarket, setSelectedMarket] = useState('Australia');
   const [selectedStore, setSelectedStore] = useState('ST112001');
+  const [isReservationEnabled, setIsReservationEnabled] = useState(true);
 
   // Automatically update selectedStore when selectedMarket changes
   const handleMarketChange = (newMarket) => {
@@ -60,7 +61,7 @@ export default function App() {
     {
       id: 2,
       type: 'success',
-      title: 'POS Stock Sync',
+      title: 'On Hand Stock Sync',
       message: 'Store ST112001 inventory synchronized.',
       time: '30 mins ago'
     }
@@ -75,6 +76,38 @@ export default function App() {
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 3500);
+  };
+
+  // Toggle Master Reservation Feature ON / OFF (Bypass Mode)
+  const handleToggleReservation = () => {
+    const nextState = !isReservationEnabled;
+    setIsReservationEnabled(nextState);
+
+    if (nextState) {
+      showToast('Reservation Logic turned ON — Active 3-level reservation rules restored for E-Com Available.', 'success');
+      setNotifications((prev) => [
+        {
+          id: Date.now(),
+          type: 'success',
+          title: 'Reservation Feature Enabled',
+          message: 'Reservation logic is now ON. E-Com Available is calculated as On Hand (Sellable) minus Reservation (Qty).',
+          time: 'Just now'
+        },
+        ...prev
+      ]);
+    } else {
+      showToast('Reservation Logic turned OFF — Bypassing reservation rules. Exact On Hand (Sellable) is broadcast directly to OMS.', 'warning');
+      setNotifications((prev) => [
+        {
+          id: Date.now(),
+          type: 'info',
+          title: 'Reservation Bypass Active (OFF)',
+          message: 'Reservation logic bypassed. Exact On Hand (Sellable) stock is being sent directly as E-Com Available to OMS.',
+          time: 'Just now'
+        },
+        ...prev
+      ]);
+    }
   };
 
   // Update Market Level Reservation (Level 3 - Base Default)
@@ -297,6 +330,8 @@ export default function App() {
               modifiedRows={modifiedRows}
               onQtyChange={handleQtyChange}
               onResetSkuOverride={handleResetSkuOverride}
+              isReservationEnabled={isReservationEnabled}
+              onToggleReservation={handleToggleReservation}
             />
           )}
 
@@ -337,7 +372,7 @@ export default function App() {
       <div className="toast-container">
         {toasts.map((t) => (
           <div key={t.id} className={`toast-item ${t.type} fade-in`}>
-            <CheckCircle2 size={16} />
+            {t.type === 'warning' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
             <span>{t.message}</span>
           </div>
         ))}

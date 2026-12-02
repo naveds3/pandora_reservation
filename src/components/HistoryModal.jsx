@@ -21,16 +21,16 @@ export default function HistoryModal({ item, onClose }) {
         <div className="drawer-body">
           <div className="current-stats-summary">
             <div className="stat-card">
-              <span className="stat-label">On Hand (POS)</span>
+              <span className="stat-label">On Hand (Sellable)</span>
               <span className="stat-val">{item.onHandPos}</span>
             </div>
             <div className="stat-card">
-              <span className="stat-label">Reserved E-Com</span>
+              <span className="stat-label">Open Demand</span>
               <span className="stat-val">{item.reservedEcom}</span>
             </div>
             <div className="stat-card">
-              <span className="stat-label">Config Qty</span>
-              <span className="stat-val highlight">{item.reservationConfigQty}</span>
+              <span className="stat-label">Reservation (Qty)</span>
+              <span className="stat-val highlight">{item.skuReservationQty ?? 'Inherited'}</span>
             </div>
           </div>
 

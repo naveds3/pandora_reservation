@@ -50,37 +50,40 @@ Reservation configuration operates on a strict **3-Level Priority Inheritance Hi
 ## 3. Mathematical Calculations & Formulas
 
 ```
-                                  LIVE POS FEED
-                                 [ ON HAND (POS) ]
-                                         │
-                                         ├─── OPEN DEMAND (E-COM OPEN ORDER)
-                                         │
-                                         ▼
-                               [ STORE AVAILABLE ]
-                                         │
-                                         ├─── RESERVATION CONFIG (QTY)
-                                         │    (SKU Override ?? Store Default ?? Market Default)
-                                         │
-                                         ▼
-                             [ NET ONLINE (TO OMS) ]
+                                  LIVE INVENTORY FEED
+                                [ ON HAND (SELLABLE) ]
+                                          │
+                                          ├─── OPEN DEMAND (OPEN ORDER)
+                                          │
+                                          ▼
+                   [ STORE AVAILABLE (ON HAND - RESERVED AGAINST C&C ORDERS) ]
+                                          │
+                                          ├─── RESERVATION (QTY)
+                                          │    (SKU Override ?? Store Default ?? Market Default)
+                                          │
+                                          ▼
+                       [ E-COM AVAILABLE (ON HAND - RESERVATION) ]
 ```
 
 ### Formula Definitions
 
 1. **Store Available Stock**:
-   $$\text{Store Available} = \max(0, \text{On Hand (POS)} - \text{Open Demand (E-Com Open Order)})$$
+   $$\text{Store Available} = \max(0, \text{On Hand (Sellable)} - \text{Open Demand (Open Order)})$$
 
 2. **Effective Reservation Quantity**:
-   $$\text{Effective Qty} = \begin{cases} 
+   $$\text{Reservation (Qty)} = \begin{cases} 
    \text{SKU Override}, & \text{if SKU Override } \neq \text{NULL} \\
    \text{Store Default}, & \text{else if Store Default exists} \\
    \text{Market Default}, & \text{otherwise}
    \end{cases}$$
 
-3. **Net Online Broadcast (To OMS)**:
-   $$\text{Net Online} = \max(0, \text{On Hand (POS)} - \text{Reservation Config (Effective Qty)})$$
+3. **E-Com Available Broadcast (To OMS)**:
+   - **When Reservation Logic is ON (Active)**:
+     $$\text{E-Com Available} = \max(0, \text{On Hand (Sellable)} - \text{Reservation (Qty)})$$
+   - **When Reservation Logic is OFF (Bypass Mode)**:
+     $$\text{E-Com Available} = \text{On Hand (Sellable)}$$
    
-   - Dedicated broadcast quantity sent to OMS representing stock available for online e-commerce sales after protecting the store reservation buffer.
+   - Users can toggle Reservation Logic **ON** or **OFF** from the Store Reservation page header. When OFF, all Market, Store, and SKU reservation rules are bypassed (settings preserved) and exact On Hand (Sellable) inventory is broadcast directly as E-Com Available to OMS.
 
 ---
 

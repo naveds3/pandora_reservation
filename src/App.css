@@ -294,6 +294,19 @@
   margin-bottom: 16px;
 }
 
+.page-header-with-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.page-header-left {
+  flex: 1;
+  min-width: 260px;
+}
+
 .page-title {
   font-size: 20px;
   font-weight: 700;
@@ -305,6 +318,151 @@
   font-size: 13px;
   color: #4b5563;
   margin-top: 4px;
+}
+
+/* Master Reservation ON / OFF Toggle Card */
+.reservation-toggle-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.reservation-toggle-card.is-on {
+  border-color: #bbf7d0;
+  background-color: #f0fdf4;
+}
+
+.reservation-toggle-card.is-off {
+  border-color: #fcd34d;
+  background-color: #fffbeb;
+}
+
+.toggle-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggle-power-icon {
+  color: #111827;
+  flex-shrink: 0;
+}
+
+.reservation-toggle-card.is-on .toggle-power-icon {
+  color: #059669;
+}
+
+.reservation-toggle-card.is-off .toggle-power-icon {
+  color: #d97706;
+}
+
+.toggle-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.toggle-status-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+.toggle-status-pill.status-on {
+  background-color: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+}
+
+.toggle-status-pill.status-off {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.toggle-helper-text {
+  font-size: 11px;
+  color: #4b5563;
+}
+
+.toggle-switch-btn {
+  position: relative;
+  width: 64px;
+  height: 30px;
+  border-radius: 999px;
+  border: none;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.toggle-switch-btn:focus-visible {
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+}
+
+.toggle-switch-btn.switch-on {
+  background-color: #059669;
+  justify-content: flex-start;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.toggle-switch-btn.switch-on:hover {
+  background-color: #047857;
+}
+
+.toggle-switch-btn.switch-off {
+  background-color: #d97706;
+  justify-content: flex-end;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.toggle-switch-btn.switch-off:hover {
+  background-color: #b45309;
+}
+
+.toggle-switch-text {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  user-select: none;
+}
+
+.toggle-switch-thumb {
+  position: absolute;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: left 0.2s ease;
+}
+
+.toggle-switch-btn.switch-on .toggle-switch-thumb {
+  left: 37px;
+}
+
+.toggle-switch-btn.switch-off .toggle-switch-thumb {
+  left: 3px;
 }
 
 /* Business Logic Banner */
@@ -379,12 +537,39 @@
   border: 1px solid #e5e7eb;
 }
 
+.business-logic-banner.bypass-mode {
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid #d97706;
+}
+
+.banner-icon.bypass-icon {
+  color: #d97706;
+}
+
+.priority-pill.bypass-pill {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
 /* 3 Level Hierarchy Cards */
 .hierarchy-cards-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.hierarchy-cards-grid.cards-bypassed .hierarchy-card {
+  background-color: #fafafa;
+  border-style: dashed;
+  border-color: #d1d5db;
+}
+
+.hierarchy-cards-grid.cards-bypassed .card-top,
+.hierarchy-cards-grid.cards-bypassed .card-footer-info {
+  opacity: 0.72;
 }
 
 .hierarchy-card {
@@ -505,6 +690,14 @@
   flex-shrink: 0;
 }
 
+.qty-number-input:disabled,
+.store-qty-select:disabled {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  border-color: #e5e7eb;
+  cursor: not-allowed;
+}
+
 .store-qty-select:focus {
   border-color: #c9192e;
   outline: none;
@@ -562,6 +755,10 @@
   color: #059669;
 }
 
+.card-footer-info.bypass-footer {
+  color: #b45309;
+}
+
 .sku-summary-box {
   display: flex;
   align-items: center;
@@ -586,6 +783,11 @@
   justify-content: center;
   flex-shrink: 0;
   box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+}
+
+.sku-count-circle.circle-bypassed {
+  background-color: #9ca3af;
+  box-shadow: none;
 }
 
 .sku-summary-text {
@@ -839,10 +1041,18 @@
   cursor: pointer;
 }
 
-.btn-reset-override:hover {
+.btn-reset-override:hover:not(:disabled) {
   background-color: #f3f4f6;
   color: #111827;
   border-color: #9ca3af;
+}
+
+.btn-reset-override:disabled {
+  background-color: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #d1d5db;
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .btn-reset-placeholder {
@@ -889,44 +1099,44 @@
 
 .pandora-table th.col-sku,
 .pandora-table td.sku-cell {
-  width: 14%;
-  min-width: 130px;
+  width: 12%;
+  min-width: 125px;
 }
 
 .pandora-table th.col-product,
 .pandora-table td.product-name-cell {
-  width: 22%;
-  min-width: 180px;
+  width: 17%;
+  min-width: 160px;
 }
 
 .pandora-table th.col-pos,
 .pandora-table td.pos-onhand-cell {
   width: 9%;
-  min-width: 90px;
+  min-width: 95px;
 }
 
 .pandora-table th.col-reserved,
 .pandora-table td.reserved-cell {
-  width: 13%;
-  min-width: 130px;
+  width: 11%;
+  min-width: 115px;
 }
 
 .pandora-table th.col-avail,
 .pandora-table td.store-avail-cell {
-  width: 10%;
-  min-width: 100px;
+  width: 15%;
+  min-width: 155px;
 }
 
 .pandora-table th.col-config,
 .pandora-table td.config-qty-cell {
-  width: 15%;
-  min-width: 170px;
+  width: 14%;
+  min-width: 155px;
 }
 
 .pandora-table th.col-net,
 .pandora-table td.net-online-cell {
-  width: 8%;
-  min-width: 100px;
+  width: 13%;
+  min-width: 140px;
 }
 
 .pandora-table th.col-actions,
@@ -942,9 +1152,10 @@
   font-weight: 700;
   font-size: 10.5px;
   letter-spacing: 0.05em;
-  padding: 10px 14px;
+  text-transform: uppercase;
+  padding: 10px 12px;
   border-bottom: 1px solid #e5e7eb;
-  vertical-align: bottom;
+  vertical-align: middle;
   line-height: 1.35;
 }
 
@@ -952,8 +1163,10 @@
   font-size: 9.5px;
   font-weight: 600;
   color: #6b7280;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   display: inline-block;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .pandora-table td {
@@ -1038,6 +1251,14 @@
   background-color: #fffdf5;
 }
 
+.qty-select.qty-bypassed {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  border-color: #e5e7eb;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
 /* Source Level Badges */
 .source-badge {
   font-size: 9.5px;
@@ -1070,6 +1291,12 @@
   color: #6b7280;
 }
 
+.badge-bypassed {
+  background-color: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
 .net-online-cell {
   text-align: center;
 }
@@ -1086,11 +1313,20 @@
   color: #111827;
 }
 
+.net-online-val.net-online-bypassed {
+  color: #b45309;
+}
+
 .oms-label {
   font-size: 9.5px;
   color: #6b7280;
   margin-top: 1px;
   white-space: nowrap;
+}
+
+.oms-label.oms-label-bypassed {
+  color: #b45309;
+  font-weight: 600;
 }
 
 .action-buttons-group {
@@ -1733,6 +1969,10 @@
 
 .toast-item.info {
   border-left: 4px solid #2563eb;
+}
+
+.toast-item.warning {
+  border-left: 4px solid #d97706;
 }
 
 /* Responsive Rules */

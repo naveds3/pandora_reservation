@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, ChevronDown, Upload, Save, History, Check, ChevronLeft, ChevronRight, RotateCcw, ShieldAlert, ArrowUpRight } from 'lucide-react';
+import { Search, ChevronDown, Upload, Save, History, Check, ChevronLeft, ChevronRight, RotateCcw, ShieldAlert, ArrowUpRight, Power } from 'lucide-react';
 import ReservationHierarchyBar from './ReservationHierarchyBar';
 
 // Dropdown options array: "NULL", 0, 1, 2, ..., 500
@@ -23,7 +23,9 @@ export default function StockTable({
   onUpdateStoreReservation,
   modifiedRows,
   onQtyChange,
-  onResetSkuOverride
+  onResetSkuOverride,
+  isReservationEnabled,
+  onToggleReservation
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState('item-level');
@@ -83,12 +85,50 @@ export default function StockTable({
 
   return (
     <div className="stock-view-container">
-      {/* Page Title & Subtitle */}
-      <div className="page-header">
-        <h1 className="page-title">Store Reservation</h1>
-        <p className="page-subtitle">
-          Manage inventory allocation between <strong>Store Walk-in Customers</strong> and <strong>E-Commerce Website (OMS)</strong>.
-        </p>
+      {/* Page Title & Master Reservation Toggle */}
+      <div className="page-header page-header-with-toggle">
+        <div className="page-header-left">
+          <h1 className="page-title">Store Reservation</h1>
+          <p className="page-subtitle">
+            Manage inventory allocation between <strong>Store Walk-in Customers</strong> and <strong>E-Commerce Website (OMS)</strong>.
+          </p>
+        </div>
+
+        <div className={`reservation-toggle-card ${isReservationEnabled ? 'is-on' : 'is-off'}`}>
+          <div className="toggle-info">
+            <div className="toggle-title-row">
+              <Power size={14} className="toggle-power-icon" />
+              <span className="toggle-label">Reservation Logic</span>
+              <span className={`toggle-status-pill ${isReservationEnabled ? 'status-on' : 'status-off'}`}>
+                {isReservationEnabled ? 'ON' : 'OFF'}
+              </span>
+            </div>
+            <span className="toggle-helper-text">
+              {isReservationEnabled
+                ? 'Active — Calculating E-Com Available (On Hand - Reservation)'
+                : 'Bypassed — Sending exact On Hand (Sellable) directly to OMS'}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isReservationEnabled}
+            aria-label="Toggle Reservation Logic ON or OFF"
+            className={`toggle-switch-btn ${isReservationEnabled ? 'switch-on' : 'switch-off'}`}
+            onClick={onToggleReservation}
+            title={
+              isReservationEnabled
+                ? 'Turn OFF to bypass reservation logic and send exact On Hand (Sellable) directly to OMS'
+                : 'Turn ON to reactivate 3-level reservation logic'
+            }
+          >
+            <span className="toggle-switch-text">
+              {isReservationEnabled ? 'ON' : 'OFF'}
+            </span>
+            <span className="toggle-switch-thumb" />
+          </button>
+        </div>
       </div>
 
       {/* 3 Level Reservation Hierarchy Control Panel */}
@@ -104,6 +144,7 @@ export default function StockTable({
         storeReservations={storeReservations}
         onUpdateStoreReservation={onUpdateStoreReservation}
         skuOverridesCount={skuOverridesCount}
+        isReservationEnabled={isReservationEnabled}
       />
 
       {/* Tabs */}
@@ -182,10 +223,16 @@ export default function StockTable({
 
           {/* SAVE ALL Button */}
           <button 
-            className={`btn btn-save-all ${hasModifiedRows ? 'has-unsaved' : ''}`}
+            className={`btn btn-save-all ${hasModifiedRows && isReservationEnabled ? 'has-unsaved' : ''}`}
             onClick={onSaveAll}
-            disabled={!hasModifiedRows}
-            title={hasModifiedRows ? `Save all (${Object.keys(modifiedRows).length}) pending changes` : "No pending changes to save"}
+            disabled={!hasModifiedRows || !isReservationEnabled}
+            title={
+              !isReservationEnabled
+                ? "Turn Reservation Logic ON to save reservation changes"
+                : hasModifiedRows
+                  ? `Save all (${Object.keys(modifiedRows).length}) pending changes`
+                  : "No pending changes to save"
+            }
           >
             <span>SAVE ALL</span>
             {hasModifiedRows && <span className="unsaved-badge">{Object.keys(modifiedRows).length}</span>}
@@ -204,23 +251,27 @@ export default function StockTable({
                 <th className="col-pos text-center">
                   ON HAND
                   <br />
-                  <span className="th-subtext">(POS)</span>
+                  <span className="th-subtext">(SELLABLE)</span>
                 </th>
                 <th className="col-reserved text-center">
                   OPEN DEMAND
                   <br />
-                  <span className="th-subtext">(E-COM OPEN ORDER)</span>
+                  <span className="th-subtext">(OPEN ORDER)</span>
                 </th>
-                <th className="col-avail text-center">STORE AVAILABLE</th>
+                <th className="col-avail text-center">
+                  STORE AVAILABLE
+                  <br />
+                  <span className="th-subtext">(ON HAND - RESERVED AGAINST C&amp;C ORDERS)</span>
+                </th>
                 <th className="col-config text-center">
-                  RESERVATION CONFIG
+                  RESERVATION
                   <br />
                   <span className="th-subtext">(QTY)</span>
                 </th>
                 <th className="col-net text-center">
-                  NET ONLINE
+                  E-COM AVAILABLE
                   <br />
-                  <span className="th-subtext">(TO OMS)</span>
+                  <span className="th-subtext">(ON HAND - RESERVATION)</span>
                 </th>
                 <th className="col-actions text-center">ACTIONS</th>
               </tr>
@@ -241,11 +292,14 @@ export default function StockTable({
                   const storeAvailable = Math.max(0, item.onHandPos - item.reservedEcom);
 
                   // Net Online broadcasted to OMS:
-                  // NET ONLINE = [ON HAND] - [RESERVATION CONFIG]
-                  const netOnline = Math.max(0, item.onHandPos - effective.qty);
+                  // When Reservation is ON:  NET ONLINE = Max(0, [ON HAND] - [RESERVATION CONFIG])
+                  // When Reservation is OFF: NET ONLINE = [ON HAND] (Bypass reservation logic directly to OMS)
+                  const netOnline = isReservationEnabled
+                    ? Math.max(0, item.onHandPos - effective.qty)
+                    : item.onHandPos;
 
                   return (
-                    <tr key={item.id} className={isModified ? 'row-modified' : ''}>
+                    <tr key={item.id} className={`${isModified && isReservationEnabled ? 'row-modified' : ''} ${!isReservationEnabled ? 'row-bypassed' : ''}`}>
                       <td className="sku-cell">
                         <div className="sku-inner">
                           <span>{item.sku}</span>
@@ -277,8 +331,13 @@ export default function StockTable({
                                     onQtyChange(item.id, parseInt(val, 10));
                                   }
                                 }}
-                                className={`qty-select ${isModified ? 'qty-dirty' : ''}`}
-                                title="Select reservation quantity or NULL to inherit default"
+                                className={`qty-select ${isModified && isReservationEnabled ? 'qty-dirty' : ''} ${!isReservationEnabled ? 'qty-bypassed' : ''}`}
+                                disabled={!isReservationEnabled}
+                                title={
+                                  isReservationEnabled
+                                    ? "Select reservation quantity or NULL to inherit default"
+                                    : "Reservation logic is OFF (bypassed). Turn ON to edit."
+                                }
                               >
                                 {RESERVATION_QTY_OPTIONS.map((opt) => (
                                   <option key={opt} value={opt}>
@@ -288,17 +347,27 @@ export default function StockTable({
                               </select>
                             );
                           })()}
-                          <div className={`source-badge badge-${effective.level}`}>
-                            {effective.source}
-                          </div>
+                          {isReservationEnabled ? (
+                            <div className={`source-badge badge-${effective.level}`}>
+                              {effective.source}
+                            </div>
+                          ) : (
+                            <div className="source-badge badge-bypassed">
+                              Bypassed (Saved: {effective.qty})
+                            </div>
+                          )}
                         </div>
                       </td>
 
-                      {/* Net Online (To OMS) */}
+                      {/* E-Com Available (On Hand - Reservation) */}
                       <td className="text-center net-online-cell">
                         <div className="net-online-inner">
-                          <span className="net-online-val">{netOnline}</span>
-                          <span className="oms-label">Broadcast to Website</span>
+                          <span className={`net-online-val ${!isReservationEnabled ? 'net-online-bypassed' : ''}`}>
+                            {netOnline}
+                          </span>
+                          <span className={`oms-label ${!isReservationEnabled ? 'oms-label-bypassed' : ''}`}>
+                            {isReservationEnabled ? 'Broadcast to Website' : 'Direct On Hand (Bypassed)'}
+                          </span>
                         </div>
                       </td>
 
@@ -306,10 +375,16 @@ export default function StockTable({
                       <td className="text-center actions-cell">
                         <div className="action-buttons-group">
                           <button
-                            className={`btn btn-save ${isModified ? 'active-save' : ''}`}
+                            className={`btn btn-save ${isModified && isReservationEnabled ? 'active-save' : ''}`}
                             onClick={() => onSaveRow(item.id)}
-                            disabled={!isModified}
-                            title={isModified ? "Save changes to SKU reservation" : "Change Reservation Config to enable Save"}
+                            disabled={!isModified || !isReservationEnabled}
+                            title={
+                              !isReservationEnabled
+                                ? "Turn Reservation Logic ON to save changes"
+                                : isModified
+                                  ? "Save changes to SKU reservation"
+                                  : "Change Reservation (Qty) to enable Save"
+                            }
                           >
                             Save
                           </button>
@@ -326,7 +401,12 @@ export default function StockTable({
                             <button
                               className="btn btn-reset-override"
                               onClick={() => onResetSkuOverride(item.id)}
-                              title="Clear SKU override to inherit Store/Market default"
+                              disabled={!isReservationEnabled}
+                              title={
+                                isReservationEnabled
+                                  ? "Clear SKU override to inherit Store/Market default"
+                                  : "Turn Reservation Logic ON to clear overrides"
+                              }
                             >
                               <RotateCcw size={12} />
                             </button>
