@@ -4,10 +4,11 @@ import Sidebar from './components/Sidebar';
 import StockTable from './components/StockTable';
 import HistoryModal from './components/HistoryModal';
 import ImportExportModal from './components/ImportExportModal';
-import UserGuideModal from './components/UserGuideModal';
+import UserGuideView from './components/UserGuideView';
 import NotificationsDropdown from './components/NotificationsDropdown';
 import { SupplyRulesView, OrderTrackingView, GlobalInventoryView } from './components/SecondaryViews';
 import { initialStockData, marketsList, storesList, initialMarketReservations, initialStoreReservations } from './data/mockData';
+import { initialUserGuideSections, loadUserGuideSections, saveUserGuideSections } from './data/userGuideData';
 import { CheckCircle2, Info, AlertTriangle } from 'lucide-react';
 import './App.css';
 
@@ -46,8 +47,56 @@ export default function App() {
   // Modals & Drawers
   const [historyModalItem, setHistoryModalItem] = useState(null);
   const [isImportExportOpen, setIsImportExportOpen] = useState(false);
-  const [isUserGuideOpen, setIsUserGuideOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+
+  // IIS App User Guide & Glossary state (persisted in localStorage)
+  const [guideSections, setGuideSections] = useState(() => loadUserGuideSections());
+  const [selectedGuideSectionId, setSelectedGuideSectionId] = useState(null);
+
+  const handleOpenUserGuide = (sectionId = null) => {
+    setActiveNav('user-guide');
+    setSelectedGuideSectionId(sectionId);
+  };
+
+  const handleSaveGuideSection = (sectionId, updates) => {
+    const timestamp = new Date().toLocaleString();
+    setGuideSections((prev) => {
+      const next = prev.map((sec) =>
+        sec.id === sectionId
+          ? {
+              ...sec,
+              ...updates,
+              lastUpdated: timestamp,
+              updatedBy: 'Naved Siddiqui'
+            }
+          : sec
+      );
+      saveUserGuideSections(next);
+      return next;
+    });
+    showToast(`Glossary saved for "${updates.title}".`, 'success');
+  };
+
+  const handleAddGuideSection = (newSection) => {
+    setGuideSections((prev) => {
+      const next = [...prev, newSection];
+      saveUserGuideSections(next);
+      return next;
+    });
+    setSelectedGuideSectionId(newSection.id);
+    showToast(`Created new User Guide section "${newSection.title}".`, 'success');
+  };
+
+  const handleResetGuideSection = (sectionId) => {
+    const defaultSection = initialUserGuideSections.find((s) => s.id === sectionId);
+    if (!defaultSection) return;
+    setGuideSections((prev) => {
+      const next = prev.map((sec) => (sec.id === sectionId ? { ...defaultSection } : sec));
+      saveUserGuideSections(next);
+      return next;
+    });
+    showToast(`Restored default glossary content for "${defaultSection.title}".`, 'info');
+  };
 
   // Notifications state
   const [notifications, setNotifications] = useState([
@@ -305,7 +354,9 @@ export default function App() {
         <Sidebar 
           activeNav={activeNav}
           setActiveNav={setActiveNav}
-          onOpenUserGuide={() => setIsUserGuideOpen(true)}
+          guideSections={guideSections}
+          selectedGuideSectionId={selectedGuideSectionId}
+          onOpenUserGuide={handleOpenUserGuide}
         />
 
         {/* Main Viewport Content */}
@@ -338,6 +389,16 @@ export default function App() {
           {activeNav === 'supply-rules' && <SupplyRulesView />}
           {activeNav === 'order-tracking' && <OrderTrackingView />}
           {activeNav === 'global-inventory' && <GlobalInventoryView />}
+          {activeNav === 'user-guide' && (
+            <UserGuideView
+              sections={guideSections}
+              selectedSectionId={selectedGuideSectionId}
+              onSelectSection={setSelectedGuideSectionId}
+              onSaveSection={handleSaveGuideSection}
+              onAddSection={handleAddGuideSection}
+              onResetSection={handleResetGuideSection}
+            />
+          )}
         </main>
       </div>
 
@@ -354,11 +415,6 @@ export default function App() {
         onClose={() => setIsImportExportOpen(false)}
         stockData={stockData}
         showToast={showToast}
-      />
-
-      <UserGuideModal 
-        isOpen={isUserGuideOpen}
-        onClose={() => setIsUserGuideOpen(false)}
       />
 
       <NotificationsDropdown 
