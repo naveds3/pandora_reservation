@@ -1,15 +1,11 @@
-import React, { useState } from 'react';
-import { SlidersHorizontal, PackageCheck, Database, HelpCircle, Layers, ChevronDown, ChevronRight, BookOpen } from 'lucide-react';
+import React from 'react';
+import { SlidersHorizontal, PackageCheck, Database, HelpCircle, Layers } from 'lucide-react';
 
 export default function Sidebar({
   activeNav,
   setActiveNav,
-  guideSections = [],
-  selectedGuideSectionId,
   onOpenUserGuide
 }) {
-  const [isGuideMenuOpen, setIsGuideMenuOpen] = useState(false);
-
   const navItems = [
     { id: 'stock-reservation', label: 'Stock Reservation', icon: SlidersHorizontal, disabled: false },
     { id: 'supply-rules', label: 'Supply Rules', icon: Layers, disabled: true },
@@ -18,16 +14,6 @@ export default function Sidebar({
   ];
 
   const isGuideActive = activeNav === 'user-guide';
-
-  const handleClickUserGuideRoot = () => {
-    setIsGuideMenuOpen((prev) => (isGuideActive ? !prev : true));
-    onOpenUserGuide(null);
-  };
-
-  const handleClickGuideSection = (sectionId) => {
-    setIsGuideMenuOpen(true);
-    onOpenUserGuide(sectionId);
-  };
 
   return (
     <aside className="sidebar-container">
@@ -55,36 +41,13 @@ export default function Sidebar({
         <button
           type="button"
           className={`user-guide-link ${isGuideActive ? 'active' : ''}`}
-          onClick={handleClickUserGuideRoot}
-          aria-expanded={isGuideMenuOpen}
+          onClick={() => onOpenUserGuide(null)}
+          title="Open IIS App User Guide & Glossary"
         >
           {isGuideActive && <div className="active-indicator"></div>}
           <HelpCircle size={16} className="sidebar-icon" />
           <span className="sidebar-label">IIS App User Guide</span>
-          <span className="guide-chevron">
-            {isGuideMenuOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </span>
         </button>
-
-        {isGuideMenuOpen && guideSections.length > 0 && (
-          <div className="sidebar-guide-submenu fade-in">
-            {guideSections.map((section) => {
-              const isSelected = isGuideActive && selectedGuideSectionId === section.id;
-              return (
-                <button
-                  key={section.id}
-                  type="button"
-                  className={`sidebar-guide-subitem ${isSelected ? 'active' : ''}`}
-                  onClick={() => handleClickGuideSection(section.id)}
-                  title={`Open ${section.title} Glossary`}
-                >
-                  <BookOpen size={12} />
-                  <span>{section.title}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
     </aside>
   );

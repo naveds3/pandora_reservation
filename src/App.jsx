@@ -354,8 +354,6 @@ export default function App() {
         <Sidebar 
           activeNav={activeNav}
           setActiveNav={setActiveNav}
-          guideSections={guideSections}
-          selectedGuideSectionId={selectedGuideSectionId}
           onOpenUserGuide={handleOpenUserGuide}
         />
 
