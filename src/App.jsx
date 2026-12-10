@@ -98,6 +98,20 @@ export default function App() {
     showToast(`Restored default glossary content for "${defaultSection.title}".`, 'info');
   };
 
+  const handleDeleteGuideSection = (sectionId) => {
+    const targetSection = guideSections.find((s) => s.id === sectionId);
+    if (!targetSection) return;
+    setGuideSections((prev) => {
+      const next = prev.filter((sec) => sec.id !== sectionId);
+      saveUserGuideSections(next);
+      return next;
+    });
+    if (selectedGuideSectionId === sectionId) {
+      setSelectedGuideSectionId(null);
+    }
+    showToast(`Deleted page guide "${targetSection.title}".`, 'warning');
+  };
+
   // Notifications state
   const [notifications, setNotifications] = useState([
     {
@@ -395,6 +409,8 @@ export default function App() {
               onSaveSection={handleSaveGuideSection}
               onAddSection={handleAddGuideSection}
               onResetSection={handleResetGuideSection}
+              onDeleteSection={handleDeleteGuideSection}
+              isAdmin={true}
             />
           )}
         </main>

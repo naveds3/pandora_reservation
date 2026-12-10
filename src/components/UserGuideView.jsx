@@ -16,7 +16,9 @@ import {
   Clock,
   User,
   FileText,
-  Sparkles
+  Sparkles,
+  Trash2,
+  AlertTriangle
 } from 'lucide-react';
 import GlossaryRichEditor from './GlossaryRichEditor';
 import { initialUserGuideSections, sanitizeGlossaryHtml } from '../data/userGuideData';
@@ -41,12 +43,15 @@ export default function UserGuideView({
   onSelectSection,
   onSaveSection,
   onAddSection,
-  onResetSection
+  onResetSection,
+  onDeleteSection,
+  isAdmin = true
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState('');
   const [draftSubtitle, setDraftSubtitle] = useState('');
+  const [editorInitialHtml, setEditorInitialHtml] = useState('');
   const [draftHtml, setDraftHtml] = useState('');
   const [editorSessionKey, setEditorSessionKey] = useState(0);
 
@@ -55,6 +60,9 @@ export default function UserGuideView({
   const [newTitle, setNewTitle] = useState('');
   const [newSubtitle, setNewSubtitle] = useState('');
   const [newCategory, setNewCategory] = useState('Portal Module');
+
+  // Admin Delete Confirmation state
+  const [pendingDeleteSection, setPendingDeleteSection] = useState(null);
 
   const activeSection = useMemo(
     () => sections.find((s) => s.id === selectedSectionId) || null,
@@ -89,6 +97,7 @@ export default function UserGuideView({
     if (!activeSection) return;
     setDraftTitle(activeSection.title);
     setDraftSubtitle(activeSection.subtitle);
+    setEditorInitialHtml(activeSection.content);
     setDraftHtml(activeSection.content);
     setEditorSessionKey((k) => k + 1);
     setIsEditing(true);
@@ -116,6 +125,7 @@ export default function UserGuideView({
     onResetSection(activeSection.id);
     setDraftTitle(defaultSection.title);
     setDraftSubtitle(defaultSection.subtitle);
+    setEditorInitialHtml(defaultSection.content);
     setDraftHtml(defaultSection.content);
     setEditorSessionKey((k) => k + 1);
   };
@@ -166,9 +176,79 @@ export default function UserGuideView({
     // Open directly in Edit mode so the Admin can author the glossary immediately
     setDraftTitle(created.title);
     setDraftSubtitle(created.subtitle);
+    setEditorInitialHtml(created.content);
     setDraftHtml(created.content);
     setEditorSessionKey((k) => k + 1);
     setIsEditing(true);
+  };
+
+  const handleRequestDelete = (section, e) => {
+    if (e) e.stopPropagation();
+    if (!isAdmin || !section) return;
+    setPendingDeleteSection(section);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!pendingDeleteSection || !onDeleteSection) return;
+    onDeleteSection(pendingDeleteSection.id);
+    setPendingDeleteSection(null);
+    setIsEditing(false);
+  };
+
+  const renderDeleteConfirmModal = () => {
+    if (!pendingDeleteSection) return null;
+    return (
+      <div className="modal-backdrop" onClick={() => setPendingDeleteSection(null)}>
+        <div
+          className="modal-card guide-delete-modal fade-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-guide-modal-title"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="modal-header">
+            <div className="flex-align">
+              <AlertTriangle size={18} className="delete-modal-icon" />
+              <h3 id="delete-guide-modal-title" className="modal-title">Delete Page Guide (Admin)</h3>
+            </div>
+            <button
+              type="button"
+              className="close-btn"
+              onClick={() => setPendingDeleteSection(null)}
+              aria-label="Close dialog"
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div className="modal-body guide-delete-modal-body">
+            <p>
+              Are you sure you want to permanently delete the page guide{' '}
+              <strong>&ldquo;{pendingDeleteSection.title}&rdquo;</strong>?
+            </p>
+            <p className="guide-delete-subnote">
+              This will remove the guide and its glossary content from the IIS App User Guide directory.
+            </p>
+          </div>
+          <div className="modal-footer guide-delete-modal-footer">
+            <button
+              type="button"
+              className="btn btn-outline-gray"
+              onClick={() => setPendingDeleteSection(null)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-guide-danger-solid"
+              onClick={handleConfirmDelete}
+            >
+              <Trash2 size={14} />
+              <span>Delete Page Guide</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   // --- VIEW 1: PORTAL SECTIONS HUB (DIRECTORY) ---
@@ -187,14 +267,16 @@ export default function UserGuideView({
             </p>
           </div>
 
-          <button
-            type="button"
-            className="btn btn-guide-primary"
-            onClick={() => setIsAddingSection(true)}
-          >
-            <Plus size={15} />
-            <span>Add Page Guide (Admin)</span>
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              className="btn btn-guide-primary"
+              onClick={() => setIsAddingSection(true)}
+            >
+              <Plus size={15} />
+              <span>Add Page Guide (Admin)</span>
+            </button>
+          )}
         </div>
 
         {/* Search & Helper Banner */}
@@ -287,17 +369,37 @@ export default function UserGuideView({
             {filteredSections.map((section) => {
               const Icon = ICON_MAP[section.icon] || FileText;
               return (
-                <button
+                <div
                   key={section.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   className="guide-section-card"
                   onClick={() => handleOpenSection(section.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleOpenSection(section.id);
+                    }
+                  }}
                 >
                   <div className="guide-card-top-row">
                     <div className="guide-card-icon-wrap">
                       <Icon size={20} />
                     </div>
-                    <span className="guide-category-badge">{section.category}</span>
+                    <div className="guide-card-top-right">
+                      <span className="guide-category-badge">{section.category}</span>
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          className="guide-card-delete-btn"
+                          onClick={(e) => handleRequestDelete(section, e)}
+                          title={`Delete "${section.title}" Page Guide (Admin only)`}
+                          aria-label={`Delete ${section.title} page guide`}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="guide-card-body">
@@ -313,11 +415,13 @@ export default function UserGuideView({
                       Open Glossary <ArrowRight size={13} />
                     </span>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         )}
+
+        {renderDeleteConfirmModal()}
       </div>
     );
   }
@@ -400,48 +504,70 @@ export default function UserGuideView({
           </div>
         </div>
 
-        <div className="guide-article-actions">
-          {!isEditing ? (
-            <button
-              type="button"
-              className="btn btn-guide-primary"
-              onClick={handleStartEdit}
-            >
-              <Pencil size={14} />
-              <span>Edit Glossary (Admin)</span>
-            </button>
-          ) : (
-            <>
-              {isBuiltInSection && (
+        {isAdmin && (
+          <div className="guide-article-actions">
+            {!isEditing ? (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-guide-danger"
+                  onClick={() => handleRequestDelete(activeSection)}
+                  title="Delete this Page Guide (Admin only)"
+                >
+                  <Trash2 size={14} />
+                  <span>Delete Guide (Admin)</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-guide-primary"
+                  onClick={handleStartEdit}
+                >
+                  <Pencil size={14} />
+                  <span>Edit Glossary (Admin)</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-guide-danger"
+                  onClick={() => handleRequestDelete(activeSection)}
+                  title="Delete this Page Guide (Admin only)"
+                >
+                  <Trash2 size={13} />
+                  <span>Delete Guide</span>
+                </button>
+                {isBuiltInSection && (
+                  <button
+                    type="button"
+                    className="btn btn-outline-gray"
+                    onClick={handleResetToDefault}
+                    title="Restore default glossary template for this section"
+                  >
+                    <RotateCcw size={13} />
+                    <span>Reset Default</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="btn btn-outline-gray"
-                  onClick={handleResetToDefault}
-                  title="Restore default glossary template for this section"
+                  onClick={handleCancelEdit}
                 >
-                  <RotateCcw size={13} />
-                  <span>Reset Default</span>
+                  <X size={14} />
+                  <span>Cancel</span>
                 </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-outline-gray"
-                onClick={handleCancelEdit}
-              >
-                <X size={14} />
-                <span>Cancel</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-guide-save"
-                onClick={handleSaveEdit}
-              >
-                <Save size={14} />
-                <span>Save Glossary</span>
-              </button>
-            </>
-          )}
-        </div>
+                <button
+                  type="button"
+                  className="btn btn-guide-save"
+                  onClick={handleSaveEdit}
+                >
+                  <Save size={14} />
+                  <span>Save Glossary</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Article Body: Reader Mode vs Rich Content Editor */}
@@ -452,7 +578,7 @@ export default function UserGuideView({
           </div>
           <GlossaryRichEditor
             key={`${activeSection.id}-${editorSessionKey}`}
-            initialHtml={draftHtml}
+            initialHtml={editorInitialHtml}
             onChange={setDraftHtml}
           />
         </div>
@@ -464,6 +590,8 @@ export default function UserGuideView({
           />
         </div>
       )}
+
+      {renderDeleteConfirmModal()}
     </div>
   );
 }

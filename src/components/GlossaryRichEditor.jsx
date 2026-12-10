@@ -52,6 +52,7 @@ function escapeHtmlText(str) {
 export default function GlossaryRichEditor({ initialHtml, onChange }) {
   const editorRef = useRef(null);
   const savedRangeRef = useRef(null);
+  const lastHtmlRef = useRef(null);
 
   const [activePopover, setActivePopover] = useState(null); // 'color' | 'highlight' | 'table' | 'link' | null
   const [selectedTextColor, setSelectedTextColor] = useState('#c9192e');
@@ -66,16 +67,22 @@ export default function GlossaryRichEditor({ initialHtml, onChange }) {
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('https://');
 
-  // Initialize editor HTML when mounted or switched to a different initialHtml
+  // Initialize editor HTML only on mount or when an external reset supplies new HTML
   useEffect(() => {
-    if (editorRef.current) {
-      editorRef.current.innerHTML = initialHtml || '';
+    const nextHtml = initialHtml || '';
+    if (editorRef.current && nextHtml !== lastHtmlRef.current) {
+      editorRef.current.innerHTML = nextHtml;
+      lastHtmlRef.current = nextHtml;
     }
   }, [initialHtml]);
 
   const emitChange = () => {
-    if (editorRef.current && onChange) {
-      onChange(editorRef.current.innerHTML);
+    if (editorRef.current) {
+      const currentHtml = editorRef.current.innerHTML;
+      lastHtmlRef.current = currentHtml;
+      if (onChange) {
+        onChange(currentHtml);
+      }
     }
   };
 
@@ -618,6 +625,7 @@ export default function GlossaryRichEditor({ initialHtml, onChange }) {
       {/* Editable Rich Content Canvas */}
       <div
         ref={editorRef}
+        dir="ltr"
         className="glossary-editor-surface glossary-prose"
         contentEditable
         suppressContentEditableWarning
